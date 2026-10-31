@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Components inside a shadow root get the kit's styles. Until now every stylesheet went to `document.head`, where a shadow root cannot see it; now each component also adopts the kit's stylesheets into its root when it connects (constructed stylesheets, one per document; a `<style>` where the browser has none). Orbit's own stylesheet is still yours to put in that root. `base.js` exports `adoptKitStyles(root)`.
+
 ## 2.0.0 (27/10/2026)
 
 Orbit Kit now runs on Orbit 2, with seven new components and four options that work the same in every component. Tag names and attributes from 0.x keep working; the few behavior changes are under Changed.

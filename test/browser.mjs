@@ -425,6 +425,37 @@ try {
         assert.match(await page.locator('#i .ok-inst-dial').evaluate(node => getComputedStyle(node).backdropFilter || getComputedStyle(node).webkitBackdropFilter), /blur/);
       });
 
+      await test('components inside a shadow root get the kit styles', async () => {
+        await mount('<div id="host"></div>');
+        const inside = await page.evaluate(async () => {
+          const root = document.getElementById('host').attachShadow({ mode: 'open' });
+          // Orbit's stylesheet is the app's job, as for any Orbit layout in shadow DOM.
+          const orbit = new CSSStyleSheet();
+          orbit.replaceSync(await (await fetch('/orbit/orbit.css')).text());
+          root.adoptedStyleSheets = [orbit];
+          root.innerHTML = '<o-gauge id="sg" value="50" label="Load" style="width:200px"></o-gauge><o-menu id="sm" items=\'[{"label":"A"},{"label":"B"}]\'></o-menu>';
+          await Orbit.ready(root);
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          const gauge = root.getElementById('sg');
+          return {
+            sheets: root.adoptedStyleSheets.length,
+            orbitFirst: root.adoptedStyleSheets[0] === orbit,
+            hubWeight: getComputedStyle(gauge.querySelector('.ok-hub')).fontWeight,
+            satelliteBorder: getComputedStyle(gauge.querySelector('.satellite')).borderStyle,
+            drawn: !!gauge.querySelector('o-arc.ok-value').shadowRoot.querySelector('#orbitShape').getAttribute('d'),
+            menuFont: getComputedStyle(root.getElementById('sm')).getPropertyValue('--ok-font-size').trim(),
+            styleTags: root.querySelectorAll('style').length,
+          };
+        });
+        assert.ok(inside.sheets > 1 && inside.orbitFirst, 'the kit adopts its stylesheets after the ones already there');
+        assert.equal(inside.hubWeight, '700', 'the kit base style applies inside the shadow root');
+        assert.equal(inside.satelliteBorder, 'none');
+        assert.equal(inside.menuFont, '5cqmin', 'a stylesheet a component injects when it builds is adopted too');
+        assert.ok(inside.drawn, 'Orbit draws inside the shadow root');
+        assert.equal(inside.styleTags, 0, 'with constructed stylesheets the kit adds no <style> to the root');
+        assert.equal(await page.evaluate(() => document.head.querySelectorAll('style[id^="orbit-kit-"]').length > 0), true, 'the page keeps its <style> elements');
+      });
+
       await test('every component renders without [orbit] warnings', async () => {
         await mount(`<o-gauge value="40"></o-gauge><o-donut label="x" data='[{"value":1},{"value":2}]'></o-donut><o-rings data='[{"value":5},{"value":50}]'></o-rings><o-knob></o-knob><o-menu items='[{"label":"A"},{"label":"B","children":[{"label":"C"}]}]'></o-menu><o-instrument preset="fuel"></o-instrument><o-clock preset="chrono" time="10:10"></o-clock><o-clock dial="rings" time="10:10"></o-clock><o-compass heading="200"></o-compass><o-radar targets='[{"angle":20,"dist":.5}]'></o-radar><o-meter value="20"></o-meter><o-timer ticks="60"></o-timer><o-status labels data='[{"label":"A","status":"ok"},{"label":"B","status":"warn"}]'></o-status>`);
         await page.evaluate(() => Orbit.ready());
