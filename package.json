@@ -1,6 +1,6 @@
 {
   "name": "@zumer/orbit-kit",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Ready-made radial web components built on Orbit 2: gauges, donut charts, activity rings, knobs, radial menus, instruments, clocks, compasses, radars, timers and status rings, one tag each.",
   "type": "module",
   "main": "src/orbit-kit.js",
