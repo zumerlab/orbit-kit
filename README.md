@@ -205,6 +205,19 @@ ORBIT_DIR=../kit-orbit2/node_modules/@zumer/orbit npm test
 
 To try changes in the documentation site, copy `src/` to `docs/kit/src/` in the Orbit repository and run its `npm run demo`; a sibling `orbit-kit` checkout is picked up on its own.
 
+## Release
+
+Kit ships the ES modules in `src/` directly. It needs no compilation. The `prepack` hook checks the package entry, individual component imports and server-side loading.
+
+Start on a clean `main` with the latest tags and run the tests.
+
+1. `npm run bump:dry` previews the version change.
+2. `npm run bump` runs the interactive version prompt. `npm version` creates the local version commit and tag, then `postversion` updates `CHANGELOG.md`. Review the entry before continuing.
+3. `npm run release` commits only `CHANGELOG.md` and pushes the branch and annotated tags to GitHub.
+4. `npm publish --access public` publishes the package to npm as a separate step.
+
+To inspect the package before publishing, use `npm pack --dry-run`. To save a tarball locally, use `npm run build`. Both run `prepack`.
+
 ## Browser support
 
 Modern evergreen browsers. Orbit needs CSS `sin()`, `cos()`, container query units and `:has()`; the radar and clock faces also use `conic-gradient` and `color-mix()`.

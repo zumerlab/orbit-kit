@@ -17,4 +17,7 @@ for (const tag of KIT_TAGS.split(',')) {
 }
 const pkg=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'));
 assert.deepEqual(pkg.files,['src']);
-console.log('ESM entry, individual imports, legacy subpaths and SSR imports passed.');
+// Keep stdout machine-readable when this check runs during npm pack --json.
+if (!process.env.npm_config_json) {
+  console.log('ESM entry, individual imports, legacy subpaths and SSR imports passed.');
+}
