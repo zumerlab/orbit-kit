@@ -7,9 +7,11 @@ import { fileURLToPath } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// Orbit 2: ORBIT_DIR, else a sibling ../orbit checkout, else the installed peer.
+// Use an explicit build, a sibling Orbit checkout or the installed peer.
 const orbit = path.resolve(process.env.ORBIT_DIR || (existsSync(path.join(root, '../orbit/dist/orbit.js')) ? path.join(root, '../orbit') : path.join(root, 'node_modules/@zumer/orbit')));
 for (const file of ['orbit.js', 'orbit.css']) assert.ok(existsSync(path.join(orbit, 'dist', file)), `Missing ${orbit}/dist/${file}; build Orbit first or set ORBIT_DIR.`);
+const manifest = path.join(orbit, 'package.json');
+const major = existsSync(manifest) ? parseInt(JSON.parse(readFileSync(manifest, 'utf8')).version, 10) : null;
 const server = http.createServer((request, response) => {
   let pathname;
   try { pathname = decodeURIComponent(new URL(request.url, 'http://local').pathname); } catch { response.writeHead(400).end(); return; }
@@ -52,7 +54,7 @@ try {
       page.on('console', message => { if (message.type() === 'error' || message.text().includes('[orbit]')) errors.push(`${message.type()}: ${message.text()}`); });
       await page.goto(`http://127.0.0.1:${server.address().port}/`);
       await page.evaluate(() => Promise.all(['o-arc','o-progress','o-menu','o-knob','o-gauge','o-timer','o-status'].map(tag => customElements.whenDefined(tag))));
-      assert.match(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--o-gray-light') + (window.Orbit?.ready ? ' v2' : '')), /v2/, 'Orbit 2 runtime (Orbit.ready) is required');
+      assert.equal(await page.evaluate(() => typeof window.Orbit?.ready), 'function', 'Orbit.ready is required');
       const mount = async html => { await page.locator('#fixtures').evaluate((node, value) => { node.innerHTML = value; }, html); await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))); };
       const test = async (title, run) => { await run(); assert.deepEqual(errors, [], `${title}: page errors`); console.log(`  ✓ ${name}: ${title}`); };
 
@@ -494,6 +496,75 @@ try {
           assert.ok((await controls.locator(readout).textContent()).includes(label));
         }
       });
+
+      // A standalone dist/ may have no package.json.
+      if (major >= 3 || (major == null && await page.evaluate(() => typeof Orbit.project === 'function'))) {
+        await test('Orbit 3 maps pointer input to tilted dials', async () => {
+          const click = async (component, x, y) => {
+            await mount(`
+              <div class="bigbang" o-camera o-pitch="60" style="width:420px">
+                <div class="gravity-spot depth">
+                  <div class="orbit-0" style="--o-size-ratio:21">
+                    <div class="satellite at-center"><div class="capsule">${component}</div></div>
+                  </div>
+                </div>
+              </div>`);
+            await page.evaluate(() => Orbit.ready());
+            const point = await page.locator('#dial .gravity-spot').first().evaluate(
+              (spot, point) => Orbit.project(spot, point), { x, y });
+            assert.ok(point);
+            await page.mouse.click(point.clientX, point.clientY);
+          };
+          // A 45 degree point lies one eighth of the way around both tracks.
+          await click('<o-knob id="dial" size="240px" range="360" from="0"></o-knob>', 76, -76);
+          const knob = await page.locator('#dial').evaluate(el => el.value);
+          await click('<o-range id="dial" size="240px" range="360" start="30" end="75"></o-range>', 76, -76);
+          const start = await page.locator('#dial').evaluate(el => el.start);
+          await click('<o-time-picker id="dial" size="240px" hours="24" value="10:00"></o-time-picker>', 0, -100);
+          const time = await page.locator('#dial').evaluate(el => el.value);
+          await click('<o-color-wheel id="dial" size="240px" value="#ff0000"></o-color-wheel>', 106, 0);
+          const hue = await page.locator('#dial').evaluate(el => el._hsv.h);
+          await click(`<o-wheel id="dial" size="240px" controls="false" items='["A","B"]'></o-wheel>`, 90, 0);
+          const spun = await page.locator('#dial').evaluate(el => el.spinning || !!el.result);
+          assert.ok(Math.abs(knob - 12.5) <= 1 && Math.abs(start - 12.5) <= 1, JSON.stringify({ knob, start }));
+          assert.equal(time, '12:00');
+          assert.ok(Math.abs(hue - 90) < 2, 'the right side of the color wheel has hue 90');
+          assert.ok(spun, 'tapping inside the tilted wheel spins it');
+        });
+
+        await test('Orbit 3 switches Kit controls between radial, grid and flex layouts', async () => {
+          await mount(`
+            <button o-bind="mix:o-layout" value="orbit">Orbit</button>
+            <button o-bind="mix:o-layout" value="grid">Grid</button>
+            <button o-bind="mix:o-layout" value="flex">Flex</button>
+            <form id="mix" o-layout="orbit" style="width:360px; grid-template-columns:repeat(2,auto)">
+              <o-knob name="volume" size="80px" value="40"></o-knob>
+              <o-gauge size="80px" value="72"></o-gauge>
+              <o-knob name="pan" size="80px" value="50"></o-knob>
+              <o-clock size="80px" time="10:10"></o-clock>
+            </form>`);
+          const mix = page.locator('#mix');
+          const volume = mix.locator('[name="volume"]');
+          await volume.press('ArrowUp');
+          const dial = await volume.locator('.o-knob-dial').elementHandle();
+          for (const mode of ['grid', 'flex', 'orbit']) {
+            await page.locator(`button[value="${mode}"]`).click();
+            await page.evaluate(() => Orbit.ready());
+            assert.equal(await mix.getAttribute('o-layout'), mode);
+            assert.equal(await mix.evaluate(el => el.hasAttribute('data-orbit-flow')), mode === 'orbit');
+            if (mode !== 'orbit') assert.equal(await mix.evaluate(el => getComputedStyle(el).display), mode);
+            assert.equal(await mix.evaluate(el => new FormData(el).get('volume')), '41');
+            assert.ok(await dial.evaluate(el => el.isConnected && el.shadowRoot.querySelector('#orbitShape').getTotalLength() > 0));
+          }
+          await volume.focus();
+          for (const width of [150, 360]) {
+            await mix.evaluate((el, width) => { el.style.width = width + 'px'; }, width);
+            await page.evaluate(() => Orbit.ready());
+            assert.equal(await mix.evaluate(el => el.hasAttribute('data-orbit-flow')), width === 360);
+            assert.ok(await volume.evaluate(el => el === document.activeElement));
+          }
+        });
+      }
 
       await test('every component renders without [orbit] warnings', async () => {
         await mount(`<o-gauge value="40"></o-gauge><o-donut label="x" data='[{"value":1},{"value":2}]'></o-donut><o-rings data='[{"value":5},{"value":50}]'></o-rings><o-knob></o-knob><o-menu items='[{"label":"A"},{"label":"B","children":[{"label":"C"}]}]'></o-menu><o-instrument preset="fuel"></o-instrument><o-clock preset="chrono" time="10:10"></o-clock><o-clock dial="rings" time="10:10"></o-clock><o-compass heading="200"></o-compass><o-radar targets='[{"angle":20,"dist":.5}]'></o-radar><o-meter value="20"></o-meter><o-timer ticks="60"></o-timer><o-status labels data='[{"label":"A","status":"ok"},{"label":"B","status":"warn"}]'></o-status>`);

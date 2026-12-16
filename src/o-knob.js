@@ -151,8 +151,8 @@ export class OrbitKnob extends FormControl(OrbitKitElement) {
   /** The value under the pointer, from its angle around the center. */
   _valueAt(event) {
     const cfg = this.readConfig();
-    if (!this._box?.getBoundingClientRect || !cfg.range) return cfg.value;
-    return valueAtAngle(pointerAngle(event, this._box), cfg);
+    const angle = pointerAngle(event, this._box);
+    return angle == null || !cfg.range ? cfg.value : valueAtAngle(angle, cfg);
   }
 
   _stopDrag() {
