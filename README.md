@@ -14,10 +14,10 @@ That tag writes the Orbit structure you would write by hand into the page: a `.b
 
 Orbit Kit supports `@zumer/orbit` 2.x and 3.x as a peer dependency. Load the stylesheet and script from the same Orbit version. The script draws the arcs.
 
-For Orbit 3, choose a Kit release whose `peerDependencies` include `^3.0.0`. Kit 2.1.0 on npm still requires Orbit 2. You can check the latest release with `npm view @zumer/orbit-kit peerDependencies`.
+Orbit 3 support starts with Kit 2.2.0. If you are upgrading from Kit 2.1.0, update both packages together.
 
 ```sh
-npm install @zumer/orbit@3 @zumer/orbit-kit
+npm install @zumer/orbit@3 @zumer/orbit-kit@^2.2.0
 ```
 
 ```js
@@ -31,7 +31,7 @@ In a plain HTML page, load Orbit before the kit.
 ```html
 <link rel="stylesheet" href="https://unpkg.com/@zumer/orbit@3.0.0/dist/orbit.min.css">
 <script defer src="https://unpkg.com/@zumer/orbit@3.0.0/dist/orbit.min.js"></script>
-<script type="module" src="https://unpkg.com/@zumer/orbit-kit/src/orbit-kit.js"></script>
+<script type="module" src="https://unpkg.com/@zumer/orbit-kit@2.2.0/src/orbit-kit.js"></script>
 ```
 
 The entry registers every component. To load only the ones you use, import their files:
@@ -204,6 +204,19 @@ ORBIT_DIR=../kit-orbit2/node_modules/@zumer/orbit npm test
 `npm test` runs the Node checks and browser tests. Chromium is required. The main browser suite also runs in Firefox and WebKit when installed. Set `BROWSERS=chromium,firefox,webkit` to require all three. The Orbit 3 build also exercises layout switching, responsive fallback and pointer input in 3D.
 
 To try changes in the documentation site, copy `src/` to `docs/kit/src/` in the Orbit repository and run its `npm run demo`; a sibling `orbit-kit` checkout is picked up on its own.
+
+## Release
+
+Kit ships the ES modules in `src/` directly. It needs no compilation. The `prepack` hook checks the package entry, individual component imports and server-side loading.
+
+Start on a clean `main` with the latest tags and run the tests.
+
+1. `npm run bump:dry` previews the version change.
+2. `npm run bump` runs the interactive version prompt. `npm version` creates the local version commit and tag, then `postversion` updates `CHANGELOG.md`. Review the entry before continuing.
+3. `npm run release` commits only `CHANGELOG.md` and pushes the branch and annotated tags to GitHub.
+4. `npm publish --access public` publishes the package to npm as a separate step.
+
+To inspect the package before publishing, use `npm pack --dry-run`. To save a tarball locally, use `npm run build`. Both run `prepack`.
 
 ## Browser support
 

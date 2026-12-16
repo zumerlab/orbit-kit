@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.2.0 (16/12/2026)
+
+### Added
+
+- Support for Orbit 3 alongside Orbit 2. Existing tags, attributes and imports keep working.
+
+### Fixed
+
+- Knobs, ranges, time pickers, color wheels and prize wheels follow the pointer on tilted Orbit 3 surfaces.
+- Menus, knobs, status rings and radar charts track focus inside shadow roots.
+
 ## 2.1.0 (31/10/2026)
 
 ### Changed

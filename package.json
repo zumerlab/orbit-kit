@@ -1,6 +1,6 @@
 {
   "name": "@zumer/orbit-kit",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Ready-made radial web components built on Orbit 2 and 3, including gauges, donut charts, activity rings, knobs, radial menus, instruments, clocks, compasses, radars, timers and status rings, one tag each.",
   "type": "module",
   "main": "src/orbit-kit.js",
@@ -21,8 +21,15 @@
     "test": "npm run test:unit && npm run test:browser",
     "shots": "node test/shoot.mjs",
     "shots:menus": "node test/shoot-menus.mjs",
-    "test:unit": "node test/package.mjs && node test/smoke.mjs && node test/control-regressions.mjs && node test/data-regressions.mjs && node test/shared-options.mjs && node test/spinner.mjs && node test/radar-chart.mjs && node test/range.mjs && node test/time-picker.mjs && node test/sunburst.mjs && node test/wheel.mjs && node test/color-wheel.mjs",
-    "test:browser": "node test/browser.mjs && node test/browser-spinner.mjs && node test/browser-radar-chart.mjs && node test/browser-range.mjs && node test/browser-time-picker.mjs && node test/browser-sunburst.mjs && node test/browser-wheel.mjs && node test/browser-color-wheel.mjs"
+    "test:package": "node test/package.mjs",
+    "test:unit": "npm run test:package && node test/smoke.mjs && node test/control-regressions.mjs && node test/data-regressions.mjs && node test/shared-options.mjs && node test/spinner.mjs && node test/radar-chart.mjs && node test/range.mjs && node test/time-picker.mjs && node test/sunburst.mjs && node test/wheel.mjs && node test/color-wheel.mjs",
+    "test:browser": "node test/browser.mjs && node test/browser-spinner.mjs && node test/browser-radar-chart.mjs && node test/browser-range.mjs && node test/browser-time-picker.mjs && node test/browser-sunburst.mjs && node test/browser-wheel.mjs && node test/browser-color-wheel.mjs",
+    "build": "npm pack",
+    "prepack": "npm run test:package",
+    "bump:dry": "npx @zumerbox/bump -d",
+    "bump": "npx @zumerbox/bump",
+    "postversion": "npx @zumerbox/changelog",
+    "release": "git commit --only -m \"Bumped version\" -- CHANGELOG.md && git push --follow-tags"
   },
   "peerDependencies": {
     "@zumer/orbit": "^2.0.0 || ^3.0.0"
