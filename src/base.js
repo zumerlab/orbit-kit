@@ -10,13 +10,13 @@
  *   build(cfg)              -> render the Orbit structure into the light DOM
  *   sync(cfg)               -> patch values without a rebuild
  *
- * Sizing follows Orbit 2: the .bigbang is the universe and its width is the
+ * The .bigbang is the Orbit universe. Its width comes from the
  * `size` attribute. orbit-12 reaches its edge, so the kit lays everything out
  * in lanes (twelfths of the radius) and leaves --o-force alone.
  *
  * LIGHT DOM on purpose: Orbit positions elements through global CSS and
  * inherited --o-* custom properties, and its runtime watches the document.
- * Requires @zumer/orbit 2 (CSS + JS) on the page; it is a peer dependency.
+ * Load the CSS and JS of the peer dependency @zumer/orbit (2.x or 3.x).
  */
 export const HTMLElementBase = typeof HTMLElement === 'undefined' ? class {} : HTMLElement;
 
