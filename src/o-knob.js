@@ -172,7 +172,7 @@ export class OrbitKnob extends FormControl(OrbitKitElement) {
   }
 
   _onWheel(event) {
-    if (this._isDisabled() || this.ownerDocument?.activeElement !== this || !event.deltaY) return;
+    if (this._isDisabled() || this._focusedElement() !== this || !event.deltaY) return;
     event.preventDefault();
     const cfg = this.readConfig();
     this._commit(cfg.value + (event.deltaY < 0 ? 1 : -1) * (cfg.step || cfg.span / 100), { change: true });

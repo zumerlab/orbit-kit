@@ -456,6 +456,45 @@ try {
         assert.equal(await page.evaluate(() => document.head.querySelectorAll('style[id^="orbit-kit-"]').length > 0), true, 'the page keeps its <style> elements');
       });
 
+      await test('menu, knob and chart interactions follow focus inside a shadow root', async () => {
+        await mount('<div id="shadow-controls"></div>');
+        await page.evaluate(async () => {
+          const root = document.querySelector('#shadow-controls').attachShadow({ mode: 'open' });
+          const sheet = new CSSStyleSheet();
+          sheet.replaceSync(await (await fetch('/orbit/orbit.css')).text());
+          root.adoptedStyleSheets = [sheet];
+          root.innerHTML = `
+            <o-menu items='[{"label":"Cut","value":"cut"},{"label":"Copy","value":"copy"},{"label":"Paste","value":"paste"}]'></o-menu>
+            <o-knob value="10"></o-knob>
+            <o-status data='[{"label":"API","status":"ok"},{"label":"Web","status":"warn"}]'></o-status>
+            <o-radar-chart data='["Speed","Cost","Power"]' series='[{"label":"Alpha","values":[80,40,60]}]'></o-radar-chart>`;
+          await Orbit.ready(root);
+        });
+        const controls = page.locator('#shadow-controls');
+        await controls.getByRole('menuitem', { name: 'Cut' }).focus();
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('Enter');
+        assert.equal(await controls.locator('o-menu').evaluate(menu => menu.value), 'paste');
+        assert.equal(await controls.evaluate(host => host.shadowRoot.activeElement?.getAttribute('aria-label')), 'Paste');
+
+        const knob = controls.locator('o-knob');
+        await knob.focus();
+        await knob.dispatchEvent('wheel', { deltaY: -100 });
+        assert.equal(await knob.evaluate(el => el.value), 11);
+        for (const [selector, readout, label] of [
+          ['.ok-status-seg', '.ok-status-main', 'API'],
+          ['.ok-rc-point', '.ok-rc-tip', 'Speed'],
+        ]) {
+          const marks = controls.locator(selector);
+          await marks.first().focus();
+          await marks.nth(1).dispatchEvent('pointerenter');
+          await marks.nth(1).dispatchEvent('pointerleave');
+          assert.ok(await controls.locator(readout).isVisible());
+          assert.ok((await controls.locator(readout).textContent()).includes(label));
+        }
+      });
+
       await test('every component renders without [orbit] warnings', async () => {
         await mount(`<o-gauge value="40"></o-gauge><o-donut label="x" data='[{"value":1},{"value":2}]'></o-donut><o-rings data='[{"value":5},{"value":50}]'></o-rings><o-knob></o-knob><o-menu items='[{"label":"A"},{"label":"B","children":[{"label":"C"}]}]'></o-menu><o-instrument preset="fuel"></o-instrument><o-clock preset="chrono" time="10:10"></o-clock><o-clock dial="rings" time="10:10"></o-clock><o-compass heading="200"></o-compass><o-radar targets='[{"angle":20,"dist":.5}]'></o-radar><o-meter value="20"></o-meter><o-timer ticks="60"></o-timer><o-status labels data='[{"label":"A","status":"ok"},{"label":"B","status":"warn"}]'></o-status>`);
         await page.evaluate(() => Orbit.ready());

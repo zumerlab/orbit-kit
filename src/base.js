@@ -220,6 +220,12 @@ export class OrbitKitElement extends HTMLElementBase {
     this.onDisconnected?.();
   }
 
+  // In a shadow tree document.activeElement points to the host.
+  _focusedElement() {
+    const active = (this.getRootNode?.() ?? this.ownerDocument)?.activeElement;
+    return active && (active === this || this.contains?.(active)) ? active : null;
+  }
+
   /** Parse a numeric attribute with a fallback. */
   _num(name, fallback) {
     const raw = this.getAttribute(name);
