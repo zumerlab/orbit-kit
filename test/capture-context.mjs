@@ -17,6 +17,7 @@ export async function createCaptureContext(viewport) {
   const server = http.createServer((request, response) => {
     let relative;
     try { relative = decodeURIComponent(new URL(request.url, 'http://local').pathname); } catch { response.writeHead(400).end(); return; }
+    if (relative === '/zumerlab.js') { response.writeHead(204).end(); return; }
     const file = path.resolve(root, '.' + relative);
     if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { response.writeHead(404).end('not found'); return; }
     response.writeHead(200, { 'content-type':types[path.extname(file)] || 'application/octet-stream', 'cache-control':'no-store' });
@@ -32,7 +33,7 @@ export async function createCaptureContext(viewport) {
     page.on('pageerror', error => errors.push(String(error)));
     await page.route('**/unpkg.com/**', async route => {
       const url = new URL(route.request().url());
-      const match = url.pathname.match(/^\/@zumer\/(orbit-kit|orbit)@[^/]+\/(.+)$/);
+      const match = url.pathname.match(/^\/@zumer\/(orbit-kit|orbit)(?:@[^/]+)?\/(.+)$/);
       if (!match) { errors.push(`No local mapping for ${url.pathname}`); await route.abort(); return; }
       const [,pkg,relative] = match;
       const directory = pkg === 'orbit' ? orbit : root;

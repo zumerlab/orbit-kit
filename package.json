@@ -1,7 +1,7 @@
 {
   "name": "@zumer/orbit-kit",
   "version": "2.1.0",
-  "description": "Ready-made radial web components built on Orbit 2: gauges, donut charts, activity rings, knobs, radial menus, instruments, clocks, compasses, radars, timers and status rings, one tag each.",
+  "description": "Ready-made radial web components built on Orbit 2 and 3, including gauges, donut charts, activity rings, knobs, radial menus, instruments, clocks, compasses, radars, timers and status rings, one tag each.",
   "type": "module",
   "main": "src/orbit-kit.js",
   "module": "src/orbit-kit.js",
@@ -25,7 +25,7 @@
     "test:browser": "node test/browser.mjs && node test/browser-spinner.mjs && node test/browser-radar-chart.mjs && node test/browser-range.mjs && node test/browser-time-picker.mjs && node test/browser-sunburst.mjs && node test/browser-wheel.mjs && node test/browser-color-wheel.mjs"
   },
   "peerDependencies": {
-    "@zumer/orbit": "^2.0.0"
+    "@zumer/orbit": "^2.0.0 || ^3.0.0"
   },
   "devDependencies": {
     "playwright": "^1.55.1"

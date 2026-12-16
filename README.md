@@ -12,10 +12,12 @@ That tag writes the Orbit structure you would write by hand into the page: a `.b
 
 ## Install
 
-The kit needs Orbit 2 on the page: its stylesheet, and its script, which draws the arcs.
+Orbit Kit supports `@zumer/orbit` 2.x and 3.x as a peer dependency. Load the stylesheet and script from the same Orbit version. The script draws the arcs.
+
+For Orbit 3, choose a Kit release whose `peerDependencies` include `^3.0.0`. Kit 2.1.0 on npm still requires Orbit 2. You can check the latest release with `npm view @zumer/orbit-kit peerDependencies`.
 
 ```sh
-npm install @zumer/orbit @zumer/orbit-kit
+npm install @zumer/orbit@3 @zumer/orbit-kit
 ```
 
 ```js
@@ -24,11 +26,11 @@ import '@zumer/orbit'
 import '@zumer/orbit-kit'
 ```
 
-Or in a plain page:
+In a plain HTML page, load Orbit before the kit.
 
 ```html
-<link rel="stylesheet" href="https://unpkg.com/@zumer/orbit/dist/orbit.min.css">
-<script defer src="https://unpkg.com/@zumer/orbit/dist/orbit.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/@zumer/orbit@3.0.0/dist/orbit.min.css">
+<script defer src="https://unpkg.com/@zumer/orbit@3.0.0/dist/orbit.min.js"></script>
 <script type="module" src="https://unpkg.com/@zumer/orbit-kit/src/orbit-kit.js"></script>
 ```
 
@@ -39,9 +41,28 @@ import '@zumer/orbit-kit/o-gauge.js'
 import '@zumer/orbit-kit/o-timer.js'
 ```
 
-`@zumer/orbit` 2 is a peer dependency. The kit does not work with Orbit 1.x. Components are standard custom elements, so they work in plain HTML and in any framework that renders the DOM.
+To stay on Orbit 2, install `@zumer/orbit@2` alongside the kit. Orbit 1.x is unsupported. Components are standard custom elements, so they work in plain HTML and in any framework that renders the DOM.
 
 Inside a shadow root (a card, a component of yours) the page's stylesheets do not reach the components. The kit adopts its own stylesheets into that root on its own. Orbit's stylesheet is yours to put there, as for any Orbit layout in shadow DOM: `root.adoptedStyleSheets = [orbitSheet]`, or a `<link>` inside the root. `base.js` exports `adoptKitStyles(root)` for a root you fill before any component connects.
+
+## Using Orbit 3 layouts
+
+You can keep your existing Kit tags and attributes when upgrading from Orbit 2. To try radial layout, set `o-layout="orbit"` on the parent. These buttons switch the same form between Orbit, Grid and Flexbox. Change the volume, switch layouts and the knob keeps its value.
+
+```html
+<button o-bind="mix:o-layout" value="orbit">Orbit</button>
+<button o-bind="mix:o-layout" value="grid">Grid</button>
+<button o-bind="mix:o-layout" value="flex">Flex</button>
+<form id="mix" o-layout="orbit"
+      style="max-width:360px; padding:16px; flex-wrap:wrap; grid-template-columns:repeat(2, auto)">
+  <o-knob name="volume" label="Volume" size="80px" value="40"></o-knob>
+  <o-gauge size="80px" value="72" unit="%"></o-gauge>
+  <o-knob name="pan" label="Pan" size="80px" value="50"></o-knob>
+  <o-clock size="80px" time="10:10"></o-clock>
+</form>
+```
+
+Inside an Orbit 3 scene with `o-camera` or `.depth`, the knob, range, time picker, color wheel and prize wheel use `Orbit.pointer` to locate the pointer on the tilted control. No event handlers are needed in your markup.
 
 ## Components
 
@@ -149,13 +170,13 @@ Every component has a role and a name that follow its value: gauges and instrume
 
 ## How it works
 
-Components render into the light DOM on purpose. Orbit places things with global CSS and inherited `--o-*` properties, and its runtime watches the document to number rings and draw arcs, so the kit's markup has to live where both can reach it. Each component is sized by its universe, like any Orbit 2 layout: the `.bigbang` is as wide as `size`, `orbit-12` touches its edge, and everything else is laid out in lanes.
+Components render into the light DOM on purpose. Orbit places things with global CSS and inherited `--o-*` properties, and its runtime watches the document to number rings and draw arcs, so the kit's markup has to live where both can reach it. Each component is sized by its universe, like any Orbit layout. The `.bigbang` is as wide as `size`, `orbit-12` touches its edge, and everything else is laid out in lanes.
 
 ## Coming from 0.x
 
 Tag names and attributes still work. What changed is underneath:
 
-- The kit runs on Orbit 2.
+- The kit runs on Orbit 2 or 3.
 - Components are sized by their universe instead of a scaled `--o-force`. The outer band touches the edge of the widget, so a gauge looks a little bigger in the same `size`.
 - `thickness` sets band thickness. `orbit` and `stroke-width` still work as before.
 - `gap` is a share of the widget width, the same in the donut, the menu and the status ring.
@@ -167,12 +188,20 @@ The [CHANGELOG](CHANGELOG.md) has the full list.
 ## Development
 
 ```sh
-npm install
+npm ci
 npx playwright install chromium
 npm test
 ```
 
-`npm test` runs the Node checks and a browser suite against a real Orbit 2 build. It uses `ORBIT_DIR` when set, then a sibling `../orbit` checkout with a fresh `dist/`, then `node_modules/@zumer/orbit`. Chromium is required; Firefox and WebKit run when installed (`BROWSERS=chromium,firefox,webkit` makes them required). The browser suite fails on page errors, console errors and any `[orbit]` warning.
+`npm run demo` serves the gallery with local assets. The demo and browser tests use `ORBIT_DIR` when set, then a built sibling `../orbit` checkout, then `node_modules/@zumer/orbit`. The lockfile installs Orbit 3. To test both versions without changing it, run
+
+```sh
+ORBIT_DIR=node_modules/@zumer/orbit npm test
+npm install --prefix ../kit-orbit2 @zumer/orbit@2
+ORBIT_DIR=../kit-orbit2/node_modules/@zumer/orbit npm test
+```
+
+`npm test` runs the Node checks and browser tests. Chromium is required. The main browser suite also runs in Firefox and WebKit when installed. Set `BROWSERS=chromium,firefox,webkit` to require all three. The Orbit 3 build also exercises layout switching, responsive fallback and pointer input in 3D.
 
 To try changes in the documentation site, copy `src/` to `docs/kit/src/` in the Orbit repository and run its `npm run demo`; a sibling `orbit-kit` checkout is picked up on its own.
 

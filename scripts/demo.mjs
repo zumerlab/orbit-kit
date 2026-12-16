@@ -7,7 +7,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sibling = path.resolve(root, '../orbit');
 const orbit = process.env.ORBIT_DIR
   ? path.resolve(process.env.ORBIT_DIR)
-  : fs.existsSync(path.join(sibling, 'package.json'))
+  : fs.existsSync(path.join(sibling, 'dist/orbit.js'))
     ? sibling
     : path.join(root, 'node_modules/@zumer/orbit');
 const dist = path.join(orbit, 'dist');
@@ -24,7 +24,7 @@ const server = http.createServer(async (request, response) => {
   }
   try {
     const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-    if (pathname === '/favicon.ico') { response.writeHead(204).end(); return; }
+    if (pathname === '/favicon.ico' || pathname === '/zumerlab.js') { response.writeHead(204).end(); return; }
     const gallery = pathname === '/' || pathname === '/docs/gallery.html';
     const route = pathname.startsWith('/orbit/') ? [dist, pathname.slice(7)]
       : pathname.startsWith('/src/') ? [path.join(root, 'src'), pathname.slice(5)]
@@ -38,8 +38,8 @@ const server = http.createServer(async (request, response) => {
     let body = await fs.promises.readFile(filename);
     if (gallery) {
       body = Buffer.from(body.toString()
-        .replaceAll('https://unpkg.com/@zumer/orbit@latest/dist/', '/orbit/')
-        .replaceAll('https://unpkg.com/@zumer/orbit-kit@latest/src/', '/src/'));
+        .replace(/https:\/\/unpkg\.com\/@zumer\/orbit(?:@[^/]+)?\/dist\/orbit(?:\.min)?\./g, '/orbit/orbit.')
+        .replace(/https:\/\/unpkg\.com\/@zumer\/orbit-kit(?:@[^/]+)?\/src\//g, '/src/'));
     }
     response.writeHead(200, { 'Content-Type': types[path.extname(filename)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     response.end(request.method === 'HEAD' ? undefined : body);
