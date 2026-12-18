@@ -322,6 +322,27 @@ try {
         assert.equal(await timer.evaluate(node => node.querySelector('.ok-timer-time').textContent), '2:00');
       });
 
+      await test('status: malformed data warns once, shows the fallback and recovers after editing', async () => {
+        const warnings = [];
+        const collect = message => {
+          if (message.type() === 'warning' && message.text().startsWith('<o-status> invalid JSON in "data":')) warnings.push(message.text());
+        };
+        page.on('console', collect);
+        try {
+          const invalid = '[{"label":"API","status":"ok"]';
+          await mount(`<o-status label="Services" data='${invalid}'></o-status>`);
+          const status = page.locator('o-status');
+          await status.evaluate(node => node.setAttribute('label', 'Servers'));
+          assert.equal(await status.locator('.ok-status-sub').textContent(), 'no items');
+          assert.equal(warnings.length, 1);
+          await status.evaluate(node => node.setAttribute('data', '[{"label":"API","status":"ok"}]'));
+          assert.equal(await status.locator('.ok-status-sub').textContent(), 'all OK');
+          await status.evaluate((node, data) => node.setAttribute('data', data), invalid);
+          assert.equal(await status.locator('.ok-status-sub').textContent(), 'no items');
+          assert.equal(warnings.length, 2);
+        } finally { page.off('console', collect); }
+      });
+
       await test('status: roving focus, arrows across rings, select event and hub text', async () => {
         await mount(`<o-status id="status" label="Regions" data='${JSON.stringify([{label:'EU',children:[{label:'api',status:'ok'},{label:'db',status:'down'}]},{label:'US',status:'ok'}])}'></o-status>`);
         const status = page.getByRole('group', { name: /Regions/ });

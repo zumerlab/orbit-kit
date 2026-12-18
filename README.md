@@ -115,7 +115,7 @@ Every attribute, event and custom property is on the component's page in the doc
 - `label` and `unit` set the text in the middle; `range` and `from` the arc span and start angle.
 - `min`, `max`, `step`, `format` and `theme`: see [Shared options](#shared-options).
 - `glow` adds a glow in the indicator color (`glow="12"` for the blur in px).
-- Lists (`data`, `items`, `targets`, `zones`) are JSON in the attribute.
+- Lists (`data`, `items`, `targets`, `zones`) use JSON. If a value is malformed, the component uses its fallback and logs the element name, attribute and parse error to the console. Redrawing the same element won't repeat the warning until that attribute changes.
 - Change an attribute and the component updates. Values only move what moves.
 
 Colors are custom properties that inherit, so one rule themes a whole panel:

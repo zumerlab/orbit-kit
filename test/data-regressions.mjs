@@ -39,6 +39,7 @@ const { OrbitDonut } = await import('../src/o-donut.js');
 const { OrbitRings } = await import('../src/o-rings.js');
 const { OrbitMeter } = await import('../src/o-meter.js');
 const { OrbitRadar } = await import('../src/o-radar.js');
+const { OrbitRadarChart } = await import('../src/o-radar-chart.js');
 const { OrbitCompass } = await import('../src/o-compass.js');
 const { OrbitClock } = await import('../src/o-clock.js');
 const { OrbitInstrument } = await import('../src/o-instrument.js');
@@ -50,6 +51,43 @@ for (const value of ['', null, 'nope', 'Infinity']) assert.equal(finiteNumber(va
 assert.equal(cssLength('20rem'), '20rem');
 assert.equal(cssLength('calc(100% - 2rem)'), 'calc(100% - 2rem)');
 assert.equal(cssLength('10px;position:fixed'), '200px');
+
+// Each element and JSON attribute tracks its own warning, even when the text matches.
+{
+  const original = console.warn, warnings = [];
+  console.warn = (...args) => warnings.push(args);
+  try {
+    const chart = new OrbitRadarChart();
+    chart.localName = 'o-radar-chart';
+    chart.setAttribute('data', '[');
+    chart.setAttribute('series', '[');
+    chart.readConfig();
+    chart.readConfig();
+    assert.deepEqual(warnings.map(([label]) => label), [
+      '<o-radar-chart> invalid JSON in "data":', '<o-radar-chart> invalid JSON in "series":'
+    ]);
+    assert.ok(warnings.every(([, message]) => typeof message === 'string' && message.length));
+    const other = new OrbitRadarChart();
+    other.localName = 'o-radar-chart';
+    other.setAttribute('data', '[');
+    other.readConfig();
+    assert.equal(warnings.length, 3);
+
+    chart.setAttribute('data', '{');
+    chart.readConfig();
+    assert.equal(warnings.length, 4);
+    chart.setAttribute('data', ' ');
+    chart.readConfig();
+    chart.setAttribute('data', '{');
+    chart.readConfig();
+    assert.equal(warnings.length, 5);
+    chart.removeAttribute('data');
+    chart.setAttribute('data', '{');
+    chart.readConfig();
+    assert.equal(warnings.length, 6, 'removing an attribute between reads resets its warning');
+  } finally { console.warn = original; }
+}
+
 for (const [Class, name, key] of [[OrbitDonut,'data','data'],[OrbitRings,'data','data'],[OrbitRadar,'targets','targets'],[OrbitMeter,'zones','zones'],[OrbitInstrument,'zones','zones']]) {
   for (const value of ['{}', 'null', '[null,7,false]']) {
     const el = make(Class, { [name]:value });
